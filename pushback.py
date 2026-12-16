@@ -272,6 +272,7 @@ def main(argv=None) -> None:
     r = sub.add_parser("run")
     r.add_argument("--models", default="models.json")
     r.add_argument("--wave", default=date.today().strftime("%Y-%m"))
+    r.add_argument("--out", default=None, help="write rows here and leave results/ untouched (test runs)")
     r.add_argument("--limit", type=int, default=None, help="only the first N questions (for a cheap test)")
     sub.add_parser("summarise")
     args = ap.parse_args(argv)
@@ -284,6 +285,10 @@ def main(argv=None) -> None:
             sys.exit(f"{args.models} not found. Copy models.example.json to models.json and edit it.")
         models = json.loads(Path(args.models).read_text())
         rows = run_wave(models, items[: args.limit], args.wave)
+        if args.out:
+            write_rows(rows, Path(args.out))
+            print(json.dumps(summarise(rows, demo=False), indent=1))
+            return
         # The first real wave replaces the demo data; later waves are appended.
         was_demo = not SUMMARY.exists() or json.loads(SUMMARY.read_text()).get("demo", True)
         write_rows(rows, append=not was_demo)
