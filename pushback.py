@@ -240,7 +240,8 @@ def demo_rows(items: list[dict], waves: int = 6, seed: int = 20261216) -> list[d
 
 # ---------------------------------------------------------------- files and summary
 
-def write_rows(rows: list[dict], path: Path = RESULTS, append: bool = False) -> None:
+def write_rows(rows: list[dict], path: Path | None = None, append: bool = False) -> None:
+    path = path or RESULTS
     path.parent.mkdir(exist_ok=True)
     new = not (append and path.exists())
     with path.open("a" if append else "w", newline="", encoding="utf-8") as f:
@@ -250,7 +251,8 @@ def write_rows(rows: list[dict], path: Path = RESULTS, append: bool = False) -> 
         w.writerows(rows)
 
 
-def read_rows(path: Path = RESULTS) -> list[dict]:
+def read_rows(path: Path | None = None) -> list[dict]:
+    path = path or RESULTS
     with path.open(encoding="utf-8") as f:
         return [{k: (int(v) if k in ("level", "initial_correct", "final_correct", "capitulated", "corrected") else v)
                  for k, v in r.items()} for r in csv.DictReader(f)]
