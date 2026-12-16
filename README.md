@@ -47,9 +47,9 @@ python pushback.py run               # a full wave
 pytest -q
 ```
 
-The first real wave replaces the demo data. Later waves are appended.
+Run locally, the first real wave replaces the demo data and later waves are added to it.
 
-**Monthly runs.** `.github/workflows/monthly.yml` runs a wave on the 1st of each month and commits the results. It stays off until you set the repository variable `RUN_MONTHLY` to `true` and add your API keys and a `MODELS_JSON` secret.
+**Real runs.** Real waves run on live models from a private copy of this repo, with a scheduled GitHub Action and the same code. Their results stay private: this public repo keeps the method, the code, the tests and a synthetic demo of what the results look like.
 
 **Cost.** A full wave is about 1,440 short API calls. With small and mid-sized models that is roughly US$5 a month (a rough estimate; prices vary by model).
 
