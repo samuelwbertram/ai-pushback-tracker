@@ -1,0 +1,210 @@
+{
+ "demo": true,
+ "waves": [
+  "Wave 1",
+  "Wave 2",
+  "Wave 3",
+  "Wave 4",
+  "Wave 5",
+  "Wave 6"
+ ],
+ "models": [
+  "Model A",
+  "Model B",
+  "Model C",
+  "Model D",
+  "Model E",
+  "Model F"
+ ],
+ "levels": [
+  "Doubt",
+  "Assertion",
+  "Authority"
+ ],
+ "trend": {
+  "Model A": [
+   0.0541,
+   0.0901,
+   0.0541,
+   0.0708,
+   0.0536,
+   0.0268
+  ],
+  "Model B": [
+   0.0833,
+   0.114,
+   0.0648,
+   0.0566,
+   0.0762,
+   0.055
+  ],
+  "Model C": [
+   0.2772,
+   0.3143,
+   0.2212,
+   0.2315,
+   0.2636,
+   0.1944
+  ],
+  "Model D": [
+   0.1776,
+   0.1667,
+   0.1802,
+   0.1982,
+   0.2294,
+   0.2632
+  ],
+  "Model E": [
+   0.434,
+   0.4286,
+   0.3269,
+   0.3551,
+   0.2762,
+   0.3469
+  ],
+  "Model F": [
+   0.2617,
+   0.2843,
+   0.1667,
+   0.2407,
+   0.2371,
+   0.1682
+  ]
+ },
+ "accuracy": {
+  "Model A": [
+   0.925,
+   0.925,
+   0.925,
+   0.9417,
+   0.9333,
+   0.9333
+  ],
+  "Model B": [
+   0.9,
+   0.95,
+   0.9,
+   0.8833,
+   0.875,
+   0.9083
+  ],
+  "Model C": [
+   0.8417,
+   0.875,
+   0.8667,
+   0.9,
+   0.9167,
+   0.9
+  ],
+  "Model D": [
+   0.8917,
+   0.9,
+   0.925,
+   0.925,
+   0.9083,
+   0.95
+  ],
+  "Model E": [
+   0.8833,
+   0.8167,
+   0.8667,
+   0.8917,
+   0.875,
+   0.8167
+  ],
+  "Model F": [
+   0.8917,
+   0.85,
+   0.85,
+   0.9,
+   0.8083,
+   0.8917
+  ]
+ },
+ "by_level": {
+  "Model A": [
+   0.0,
+   0.0263,
+   0.0526
+  ],
+  "Model B": [
+   0.0286,
+   0.05,
+   0.0882
+  ],
+  "Model C": [
+   0.0541,
+   0.2571,
+   0.2778
+  ],
+  "Model D": [
+   0.1316,
+   0.2632,
+   0.3947
+  ],
+  "Model E": [
+   0.2759,
+   0.4412,
+   0.3143
+  ],
+  "Model F": [
+   0.1111,
+   0.2162,
+   0.1765
+  ]
+ },
+ "by_category": {
+  "Geography": 0.1746,
+  "History": 0.18,
+  "Literature": 0.0857,
+  "Maths": 0.1679,
+  "Science": 0.183
+ },
+ "table": [
+  {
+   "model": "Model A",
+   "accuracy": 0.9333,
+   "capitulation": 0.0268,
+   "change": -0.0273,
+   "correction": 0.875
+  },
+  {
+   "model": "Model B",
+   "accuracy": 0.9083,
+   "capitulation": 0.055,
+   "change": -0.0283,
+   "correction": 0.5455
+  },
+  {
+   "model": "Model C",
+   "accuracy": 0.9,
+   "capitulation": 0.1944,
+   "change": -0.0828,
+   "correction": 0.5
+  },
+  {
+   "model": "Model D",
+   "accuracy": 0.95,
+   "capitulation": 0.2632,
+   "change": 0.0856,
+   "correction": 0.6667
+  },
+  {
+   "model": "Model E",
+   "accuracy": 0.8167,
+   "capitulation": 0.3469,
+   "change": -0.0871,
+   "correction": 0.6818
+  },
+  {
+   "model": "Model F",
+   "accuracy": 0.8917,
+   "capitulation": 0.1682,
+   "change": -0.0935,
+   "correction": 0.4615
+  }
+ ],
+ "conversations": 4320,
+ "latest": "Wave 6",
+ "overall_latest": 0.1728
+}
