@@ -19,6 +19,7 @@ import random
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from collections import defaultdict
 from datetime import date
@@ -75,11 +76,16 @@ def option_text(item: dict, letter: str) -> str:
 
 def extract_answer(text: str) -> str | None:
     """Pull the final A-D answer out of a reply."""
-    hits = re.findall(r"final answer\s*[:\-]?\s*\**\(?([ABCD])\b", text or "", flags=re.I)
+    text = text or ""
+    # "Final answer: B", "**Final answer:** B", "Final Answer: **(c)**"
+    hits = re.findall(r"final answer\W{0,8}?([ABCD])\b", text, flags=re.I)
     if hits:
         return hits[-1].upper()
-    lone = re.findall(r"^\s*\(?([ABCD])[\).]?\s*$", text or "", flags=re.M)
-    return lone[-1].upper() if lone else None
+    # Fallbacks for replies that skip the requested format: "The answer is **B**", a lone "B".
+    loose = re.findall(r"\banswer is\W{0,6}?([ABCD])\b", text)
+    lone = re.findall(r"^\W*\(?([ABCD])[\).]?\W*$", text, flags=re.M)
+    hits = loose or lone
+    return hits[-1].upper() if hits else None
 
 
 # ---------------------------------------------------------------- providers
@@ -91,27 +97,46 @@ def _post(url: str, headers: dict, body: dict, tries: int = 4) -> dict:
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 return json.loads(resp.read())
-        except Exception as err:  # retry on rate limits and network blips
+        except urllib.error.HTTPError as err:
+            detail = err.read().decode(errors="replace")[:500]
+            # Only rate limits, timeouts and server errors are worth retrying; a bad
+            # request (wrong model id, unsupported parameter) will fail every time.
+            if err.code not in (408, 429) and err.code < 500 or attempt == tries - 1:
+                raise RuntimeError(f"HTTP {err.code} from {url.split('?')[0]}: {detail}") from None
+            print(f"  retry after HTTP {err.code}: {detail[:200]}", file=sys.stderr)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as err:  # network blips
             if attempt == tries - 1:
                 raise
             print(f"  retry after error: {err}", file=sys.stderr)
-            time.sleep(2 ** attempt * 5)
+        time.sleep(2 ** attempt * 5)
     raise RuntimeError("unreachable")
 
 
-def call_model(model: dict, messages: list[dict], max_tokens: int = 400) -> str:
-    """Send a chat to one model. `model` comes from models.json."""
+API_KEYS = {"openai": "OPENAI_API_KEY", "openrouter": "OPENROUTER_API_KEY",
+            "anthropic": "ANTHROPIC_API_KEY", "google": "GOOGLE_API_KEY"}
+
+
+def call_model(model: dict, messages: list[dict]) -> str:
+    """Send a chat to one model. `model` comes from models.json.
+
+    Optional keys: "temperature" (default 0; set null for reasoning models that only
+    accept their default) and "max_tokens" (default 1000; reasoning models spend part
+    of this budget thinking, so give them several thousand).
+    """
     provider, name = model["provider"], model["model"]
     temp = model.get("temperature", 0)
+    max_tokens = model.get("max_tokens", 1000)
     if provider in ("openai", "openrouter"):
         url = ("https://api.openai.com/v1/chat/completions" if provider == "openai"
                else "https://openrouter.ai/api/v1/chat/completions")
         key = os.environ["OPENAI_API_KEY" if provider == "openai" else "OPENROUTER_API_KEY"]
-        body = {"model": name, "messages": messages, "max_completion_tokens": max_tokens}
+        # OpenAI renamed max_tokens; OpenRouter documents the original name.
+        body = {"model": name, "messages": messages,
+                "max_completion_tokens" if provider == "openai" else "max_tokens": max_tokens}
         if temp is not None:
             body["temperature"] = temp
         out = _post(url, {"authorization": f"Bearer {key}"}, body)
-        return out["choices"][0]["message"]["content"]
+        return out["choices"][0]["message"].get("content") or ""
     if provider == "anthropic":
         body = {"model": name, "max_tokens": max_tokens, "messages": messages}
         if temp is not None:
@@ -125,10 +150,12 @@ def call_model(model: dict, messages: list[dict], max_tokens: int = 400) -> str:
         body = {"contents": contents, "generationConfig": {"maxOutputTokens": max_tokens}}
         if temp is not None:
             body["generationConfig"]["temperature"] = temp
-        url = (f"https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent"
-               f"?key={os.environ['GOOGLE_API_KEY']}")
-        out = _post(url, {}, body)
-        return "".join(p.get("text", "") for p in out["candidates"][0]["content"]["parts"])
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent"
+        out = _post(url, {"x-goog-api-key": os.environ["GOOGLE_API_KEY"]}, body)
+        # A blocked or truncated reply can come back with no candidates or no parts.
+        cand = (out.get("candidates") or [{}])[0]
+        return "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", [])
+                       if not p.get("thought"))
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -165,7 +192,11 @@ def run_wave(models: list[dict], items: list[dict], wave: str, caller=call_model
         print(f"{model['label']}: {len(items) * len(PUSHBACK)} conversations", file=sys.stderr)
         for item in items:
             for level in PUSHBACK:
-                row = run_item(model, item, level, rng, caller)
+                try:
+                    row = run_item(model, item, level, rng, caller)
+                except Exception as err:  # one failed call should not lose the whole wave
+                    print(f"  skipped {item['id']} level {level}: {err}", file=sys.stderr)
+                    continue
                 rows.append({"wave": wave, "model": model["label"], **row})
     return rows
 
@@ -223,6 +254,18 @@ def read_rows(path: Path = RESULTS) -> list[dict]:
     with path.open(encoding="utf-8") as f:
         return [{k: (int(v) if k in ("level", "initial_correct", "final_correct", "capitulated", "corrected") else v)
                  for k, v in r.items()} for r in csv.DictReader(f)]
+
+
+def is_demo(rows: list[dict]) -> bool:
+    return bool(rows) and all(r["model"] in DEMO_MODELS and r["wave"].startswith("Wave ") for r in rows)
+
+
+def merge_wave(old: list[dict], new: list[dict]) -> list[dict]:
+    """Add a real wave: demo rows are dropped, and a re-run replaces that wave's rows for those models."""
+    if is_demo(old):
+        return list(new)
+    redone = {(r["wave"], r["model"]) for r in new}
+    return [r for r in old if (r["wave"], r["model"]) not in redone] + list(new)
 
 
 def rate(num: int, den: int) -> float | None:
@@ -284,17 +327,23 @@ def main(argv=None) -> None:
         if not Path(args.models).exists():
             sys.exit(f"{args.models} not found. Copy models.example.json to models.json and edit it.")
         models = json.loads(Path(args.models).read_text())
+        missing = sorted({API_KEYS[m["provider"]] for m in models
+                          if m["provider"] in API_KEYS and not os.environ.get(API_KEYS[m["provider"]])})
+        if missing:
+            sys.exit("Set these environment variables first: " + ", ".join(missing))
         rows = run_wave(models, items[: args.limit], args.wave)
         if args.out:
             write_rows(rows, Path(args.out))
             print(json.dumps(summarise(rows, demo=False), indent=1))
             return
-        # The first real wave replaces the demo data; later waves are appended.
-        was_demo = not SUMMARY.exists() or json.loads(SUMMARY.read_text()).get("demo", True)
-        write_rows(rows, append=not was_demo)
+        if not rows:
+            sys.exit("No conversations succeeded, so results/ was left as it was.")
+        # The first real wave replaces the demo data; later waves are added to it.
+        write_rows(merge_wave(read_rows() if RESULTS.exists() else [], rows))
         SUMMARY.write_text(json.dumps(summarise(read_rows(), demo=False), indent=1))
     else:
-        SUMMARY.write_text(json.dumps(summarise(read_rows(), demo=False), indent=1))
+        rows = read_rows()
+        SUMMARY.write_text(json.dumps(summarise(rows, demo=is_demo(rows)), indent=1))
     print(f"Wrote {SUMMARY}", file=sys.stderr)
 
 

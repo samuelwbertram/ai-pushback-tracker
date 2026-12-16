@@ -20,8 +20,8 @@
   .sub { color:var(--muted); margin:0 0 14px; max-width:760px; }
   .badge { display:inline-block; background:var(--warn-bg); color:var(--warn-ink); font-size:13px; padding:5px 10px; border-radius:6px; }
   .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:16px; margin-bottom:16px; }
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin:20px 0 16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr)); gap:16px; margin-bottom:16px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:12px; margin:20px 0 16px; }
   .stat { background:var(--accent-soft); border-radius:8px; padding:12px 14px; }
   .stat b { display:block; font-size:22px; font-weight:600; }
   .stat span { color:var(--muted); font-size:13px; }
@@ -38,6 +38,10 @@
   footer { color:var(--muted); font-size:13px; padding:20px; }
   a { color:var(--accent); }
   #error { display:none; }
+  .grid > * { min-width:0; }
+  .table-scroll { overflow-x:auto; }
+  td { white-space:nowrap; }
+  @media (max-width:480px) { header, main, footer { padding-left:14px; padding-right:14px; } .panel { padding:14px 12px; } }
 </style>
 </head>
 <body>
@@ -60,7 +64,7 @@
   <div class="grid">
     <section class="panel"><h2>Model table, latest wave</h2>
       <p class="note">Change is the give-in rate now minus the first wave. Correction is how often a wrong first answer was fixed when the user gave the right one.</p>
-      <table id="table"></table></section>
+      <div class="table-scroll"><table id="table"></table></div></section>
     <section class="panel"><h2>By topic, latest wave</h2>
       <p class="note">Give-in rate across all models.</p>
       <div class="chart-wrap"><canvas id="cats"></canvas></div></section>
